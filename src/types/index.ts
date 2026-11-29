@@ -1,3 +1,4 @@
+export type { DailyCompletion } from './dailyCompletion';
 export type {
   Habit,
   HabitCompletion,

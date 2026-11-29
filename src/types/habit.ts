@@ -1,3 +1,4 @@
+import type { DailyCompletion } from './dailyCompletion';
 import type { MonthlyPlanId } from './monthlyPlan';
 
 /** A stable identifier shared by habit, calendar, and analytics features. */
@@ -50,9 +51,5 @@ export interface Habit {
   versions: readonly HabitDefinitionVersion[];
 }
 
-/** A completion is keyed by habit and day; duplicate keys represent the same event. */
-export interface HabitCompletion {
-  habitId: HabitId;
-  date: HabitDate;
-  completedAt: string;
-}
+/** @deprecated Use DailyCompletion. Kept as an alias for existing callers. */
+export type HabitCompletion = DailyCompletion;

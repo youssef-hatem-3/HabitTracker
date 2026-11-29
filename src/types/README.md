@@ -1,7 +1,8 @@
-# Monthly plan and habit models
+# Monthly plan, habit, and daily completion models
 
 Import these types through `@/types`. They describe data only; ID creation,
-runtime validation, date utilities, editing, and persistence are separate work.
+runtime validation, editing, and persistence are separate work. Local date
+utilities are available through `@/utils`, as documented below.
 TypeScript constrains month numbers and daily recurrence, but does not validate
 date strings, relationships, version ranges, or year values at runtime.
 
@@ -109,6 +110,91 @@ These helpers do not mutate inputs or convert to UTC. Keys contain no timezone;
 formatting uses the device's current local timezone. Do not create day keys with
 `toISOString()` or interpret a key with `new Date(key)`.
 
-`HabitCompletion` and the existing `HabitRepository` methods remain available.
-The DailyCompletion model and repository extensions belong to HAB-50. These
-models and utilities add no storage implementation or calendar navigation helpers.
+## Daily completions
+
+`DailyCompletion` stores a check-in independently of the habit definition. Its
+identity is the pair `(habitId, date)`; it has no generated ID, plan ID, or copy
+of the habit's name, schedule, or definition version. `HabitCompletion` remains
+available as a deprecated alias with the same shape for existing callers.
+
+`date` is the local calendar day being checked off. `completedAt` is a
+caller-supplied ISO 8601 UTC timestamp of the check-in. They serve different
+purposes: a check-in for a past day keeps that day's key, and a UTC timestamp
+may fall on a different calendar day from the local key. Never derive the key
+from `completedAt`.
+
+```ts
+import type { DailyCompletion } from '@/types';
+import type { HabitRepository } from '@/storage';
+
+async function recordCheckIn(repository: HabitRepository): Promise<void> {
+  const completion: DailyCompletion = {
+    habitId: 'habit-reading',
+    date: '2026-11-15',
+    completedAt: '2026-11-15T22:30:00.000Z',
+  };
+
+  await repository.saveCompletion(completion);
+  await repository.saveCompletion({
+    ...completion,
+    completedAt: '2026-11-15T22:35:00.000Z',
+  });
+  // The stored completedAt remains '2026-11-15T22:30:00.000Z'.
+
+  await repository.removeCompletion(completion.habitId, completion.date);
+  await repository.removeCompletion(completion.habitId, completion.date);
+  // Removing an absent key succeeds without changes.
+
+  await repository.saveCompletion({
+    ...completion,
+    completedAt: '2026-11-15T22:40:00.000Z',
+  });
+  // This new check-in stores '2026-11-15T22:40:00.000Z'.
+}
+```
+
+## Repository contract
+
+Import `HabitRepository` through `@/storage`. The interface is independent of a
+storage provider; its types and documentation specify provider obligations,
+without implementing persistence or runtime validation.
+
+| Method | Required behavior |
+| --- | --- |
+| `getMonthlyPlans()` | Return all saved plans. |
+| `saveMonthlyPlan(plan)` | Create or replace by stable ID; keep only one plan per year/month and preserve completion history. |
+| `getHabits(planId?)` | Return all habits when omitted; otherwise return only habits belonging to that plan. |
+| `saveHabit(habit)` | Create or replace by stable ID, preserving completion history. |
+| `getCompletions(date)` | Return only records for this local day, without duplicate `(habitId, date)` keys. |
+| `saveCompletion(completion)` | Insert if absent; otherwise succeed without changing the original timestamp, including concurrent duplicate saves. |
+| `removeCompletion(habitId, date)` | Remove only this key; succeed without changes if absent. |
+
+Reads with no matching records resolve to empty arrays. Storage failures reject
+promises. Completion writes affect only the specified habit/date; they must not
+change plan or habit definitions. A save after removal creates a new check-in
+with the newly supplied timestamp. Providers must use the supplied local date
+key without UTC conversion and preserve the domain invariants above.
+
+### Adapter acceptance scenarios
+
+When implementing a provider, verify these behaviors against that provider:
+
+- Plan and habit saves replace records with the same stable ID; a distinct
+  plan cannot introduce a second plan for the same year/month.
+- Habit reads return all plans' habits when no filter is provided, only the
+  selected plan's habits when filtered, and an empty array for an unknown plan.
+- Repeated completion saves with different timestamps retain exactly one record
+  and the first timestamp. Concurrent saves also retain one record and preserve
+  whichever save first created it.
+- Removing an existing key and then removing it again both succeed. A subsequent
+  save records the new timestamp.
+- Two habits on one day and one habit on two days remain independent through
+  saves and removals. Date reads never include another day's records.
+- Local keys remain unchanged even when their day differs from the UTC timestamp.
+- Plan and habit definition edits preserve all prior completion records.
+- Empty reads return arrays, and storage failures reject rather than reporting
+  successful writes or empty data.
+
+The on-device adapter belongs to HAB-51, corruption handling and runtime
+validation to HAB-52, and persistence/restart verification to HAB-53. These
+contracts add no storage implementation or calendar navigation helpers.
