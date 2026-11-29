@@ -4,6 +4,7 @@ import type { ViewProps } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors } from '@/theme';
+import { getProgressMetrics } from '@/utils';
 import { Icon } from '../Icon';
 
 export interface ProgressIndicatorProps extends ViewProps {
@@ -30,12 +31,10 @@ export function ProgressIndicator({
   className = '',
   ...props
 }: ProgressIndicatorProps) {
-  const target = Number.isFinite(total) ? Math.max(0, total) : 0;
-  const completed = Number.isFinite(value)
-    ? Math.min(target, Math.max(0, value))
-    : 0;
-  const percentage = target > 0 ? (completed / target) * 100 : 0;
-  const percentLabel = Math.round(percentage);
+  const { target, completed, percentage, percentLabel } = getProgressMetrics(
+    value,
+    total,
+  );
   const diameter = Number.isFinite(size) && size > 0 ? size : 56;
 
   const ring = (

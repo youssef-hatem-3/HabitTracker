@@ -17,7 +17,7 @@ export interface InputProps extends TextInputProps {
 }
 
 export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(
-  function Input(
+  function InputField(
     {
       label,
       helperText,

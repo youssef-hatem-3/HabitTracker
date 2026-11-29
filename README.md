@@ -29,7 +29,7 @@ src/
 │   └── settings/
 ├── navigation/          # App-level navigation boundary
 ├── theme/               # Shared design tokens
-├── storage/             # Persistent-data adapters
+├── storage/             # Repository contracts; no local storage implementation
 ├── hooks/               # Shared React hooks
 ├── types/               # Shared TypeScript types
 └── utils/               # Framework-independent helpers
@@ -44,11 +44,35 @@ Feature code should stay within its own directory unless it is genuinely shared.
 - Every reusable module exposes its public API from its `index.ts`. ESLint rejects deep alias imports into features and shared UI.
 - Shared domain models live once in `src/types`. The initial habit models are exported from `@/types` for habits, calendar, and analytics to reuse.
 - Monthly plans, daily schedules, and dated habit definitions follow the [domain model rules and example](src/types/README.md).
-- Persistent plans, habits, and daily completions have one boundary: `HabitRepository` in `@/storage`. Features may derive or cache view state, but do not maintain competing persisted copies. See the [repository contract and completion rules](src/types/README.md#repository-contract).
+- The future backend owns persisted plans, habits, daily completions, and domain calculations. The mobile app handles UI, API calls, and transient view state. `HabitRepository` in `@/storage` currently defines contracts only; no on-device persistence is implemented.
+
+## Local quality checks
+
+After `npm ci`, run `npm run check` before handing off a feature. It stops at
+the first failed step: strict lint, TypeScript, the complete Jest suite with
+helper coverage, then local-date tests in three timezones.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | ESLint; warnings fail the check. |
+| `npm run typecheck` | TypeScript validation without emitting files. |
+| `npm test -- --runInBand` | Run all Jest tests once without collecting coverage. |
+| `npm run test:coverage` | Run all tests with 100% statement, branch, function, and line coverage required for date and progress helpers. |
+| `npm run test:dates` | Run date tests separately in UTC, Africa/Cairo, and America/Los_Angeles. |
+| `npm run check` | Run all quality gates sequentially. |
+
+Coverage reports are generated in the ignored `coverage/` directory. The
+threshold applies only to `src/utils/habitDate.ts` and `src/utils/progress.ts`,
+not the entire app. `getProgressMetrics` formats supplied numbers for progress
+visuals and accessible labels; habit totals, streaks, and analytics belong to
+the future backend. Component tests also protect the existing rendering.
+
+These checks run locally; no pull-request CI is configured. Follow the
+[iOS simulator smoke guide](docs/ios-smoke-check.md) for setup, navigation,
+large-text checks, and a result-recording template. A passing automated check
+does not replace the manual smoke check.
 
 ## Getting Started
-
-# Getting Started
 
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
 
@@ -93,7 +117,9 @@ bundle install
 Then, and every time you update your native dependencies, run:
 
 ```sh
+cd ios
 bundle exec pod install
+cd ..
 ```
 
 For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).

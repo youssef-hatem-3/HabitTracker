@@ -5,9 +5,13 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "jest --runInBand --coverage",
+    "test:dates": "node scripts/test-date-timezones.js",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:dates"
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.88.1",

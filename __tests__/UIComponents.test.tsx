@@ -206,6 +206,51 @@ test.each([
   },
 );
 
+test.each(['linear', 'circular', 'summary'] as const)(
+  'ProgressIndicator %s announces rounded progress while keeping fractional visuals',
+  async variant => {
+    const renderer = await render(
+      <ProgressIndicator value={1} total={3} variant={variant} />,
+    );
+    const views = renderer.root.findAllByType(View);
+    const progress = views.find(
+      node => node.props.accessibilityRole === 'progressbar',
+    );
+    expect(progress?.props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 33,
+      text: '1 of 3 completed, 33%',
+    });
+    if (variant !== 'circular') {
+      expect(
+        views.some(
+          node =>
+            StyleSheet.flatten(node.props.style)?.width ===
+            '33.33333333333333%',
+        ),
+      ).toBe(true);
+    }
+    if (variant !== 'linear') {
+      expect(
+        renderer.root.findAll(
+          node => node.props.strokeDasharray === '33.33333333333333 100',
+        ).length,
+      ).toBeGreaterThan(0);
+    }
+    if (variant === 'summary') {
+      expect(
+        renderer.root
+          .findAllByType(Text)
+          .some(
+            node =>
+              React.Children.toArray(node.props.children).join('') === '33%',
+          ),
+      ).toBe(true);
+    }
+  },
+);
+
 test('EmptyState only renders a call to action when a handler is supplied', async () => {
   const onAction = jest.fn();
   const renderer = await render(<EmptyState variant="no-plan" />);
