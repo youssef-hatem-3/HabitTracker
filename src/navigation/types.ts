@@ -1,4 +1,6 @@
 export type RootStackParamList = {
+  Onboarding: undefined;
+  CreateFirstPlan: undefined;
   MainTabs: undefined;
   MonthlyPlan: { month: string };
   HabitDetails: { habitId: string };

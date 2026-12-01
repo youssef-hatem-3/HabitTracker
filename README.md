@@ -15,6 +15,12 @@ Reusable NativeWind controls live in `src/components/ui`, with `HabitCard` in
 These components use Stitch's original muted swatch, radius overrides, and
 Material Symbols. Metro uses a 16px root to match the Stitch source dimensions.
 
+`npm install` / `npm ci` automatically runs `scripts/patch-nativewind.js` to
+remove NativeWind's unused `ImageBackground` registration, which triggers a
+deprecation warning on React Native 0.88. The app uses no `ImageBackground`;
+use `View` with an absolutely positioned `Image` for future image backgrounds.
+Review or remove this patch when upgrading `react-native-css-interop`.
+
 ## Project structure
 
 ```text
@@ -41,6 +47,7 @@ Feature code should stay within its own directory unless it is genuinely shared.
 
 - Use `@/…` for imports that cross a module boundary, for example `@/theme` or `@/features/habits`.
 - Use relative imports only within the same feature or module. Do not reach into another feature's internal files.
+- Keep all static arrays in the owning feature or module's `constants.ts` file and import them where needed. Use descriptive exported names and `as const` for fixed values; this applies to sample data, labels, options, and illustration values such as `onboardingHabitNames` and `onboardingBarHeights`.
 - Every reusable module exposes its public API from its `index.ts`. ESLint rejects deep alias imports into features and shared UI.
 - Shared domain models live once in `src/types`. The initial habit models are exported from `@/types` for habits, calendar, and analytics to reuse.
 - Monthly plans, daily schedules, and dated habit definitions follow the [domain model rules and example](src/types/README.md).
@@ -71,6 +78,28 @@ These checks run locally; no pull-request CI is configured. Follow the
 [iOS simulator smoke guide](docs/ios-smoke-check.md) for setup, navigation,
 large-text checks, and a result-recording template. A passing automated check
 does not replace the manual smoke check.
+
+## Onboarding
+
+Fresh launches start with the three-step HabitFlow onboarding from Stitch's
+Onboarding Experience screen (project `12158965502173323158`). Next and Back
+change the current step; Skip is available throughout. Finishing or skipping
+opens the Create First Plan placeholder with Today underneath it. Its Back
+button returns to Today, and **Explore HabitFlow** opens Today directly.
+Neither path can navigate back into completed onboarding.
+
+Completion is session-only: background/resume keeps the current route, while
+terminating and relaunching the app starts Welcome again. Persisting completion
+and choosing the entry route from backend user data are deferred to the future
+API integration and HAB-16. The placeholder creates no records; the actual
+monthly-plan creation UI belongs to HAB-18. No local storage is used.
+
+`OnboardingScreen` is exported through `@/features/onboarding` with an
+`onComplete: () => void` callback. Navigation owns the destination. The small
+plan and chart illustrations show static examples, not live user data; their
+decorative text is excluded from screen-reader navigation. Main copy and
+controls scale with accessibility text settings; footer actions stack vertically
+at larger text sizes.
 
 ## Getting Started
 

@@ -12,8 +12,8 @@ export function getProgressMetrics(
   total = 100,
 ): ProgressMetrics {
   const target = Number.isFinite(total) ? Math.max(0, total) : 0;
-  const completed = Number.isFinite(value)
-    ? Math.min(target, Math.max(0, value))
+  const completed = Number.isFinite(value) //tet2aked eno rakm sa7e7
+    ? Math.min(target, Math.max(0, value)) // tet2aked en elrakm asghar aw equal el target
     : 0;
   const percentage = target > 0 ? (completed / target) * 100 : 0;
 

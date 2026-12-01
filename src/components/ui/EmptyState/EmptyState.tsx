@@ -36,7 +36,8 @@ const states = {
     icon: 'calendar_month',
     action: 'Create Monthly Plan',
     actionIcon: 'add_circle',
-    container: 'border-primary/20 bg-primary-container/40',
+    // Flatten translucent fills over bg-background so iOS can compute shadows.
+    container: 'border-primary/20 bg-[#F2F8F5]',
     color: colors.primary,
   },
   'no-habits': {
@@ -47,7 +48,7 @@ const states = {
     icon: 'today',
     action: 'Add a Habit',
     actionIcon: 'add',
-    container: 'border-secondary/20 bg-secondary-container/50',
+    container: 'border-secondary/20 bg-[#EFF7F5]',
     color: colors.secondary,
   },
   'no-statistics': {
@@ -122,7 +123,7 @@ export function EmptyState({
   return (
     <View {...props} className={`w-full items-center gap-6 ${className}`}>
       {isCelebration ? (
-        <View className="h-36 w-36 items-center justify-center rounded-full border-4 border-primary/30 shadow-xl">
+        <View className="h-36 w-36 items-center justify-center rounded-full border-4 border-primary/30 bg-surface-card shadow-xl">
           <View className="absolute inset-0">
             <Svg
               width="100%"

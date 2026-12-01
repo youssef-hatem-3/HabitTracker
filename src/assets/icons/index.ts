@@ -1,0 +1,1 @@
+export { OnboardingGradient } from './OnboardingGradient';

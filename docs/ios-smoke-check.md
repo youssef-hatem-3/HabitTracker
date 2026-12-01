@@ -61,8 +61,21 @@ dismiss it before testing the tabs. Confirm the selected tab and destination
 content actually change after each tap. Do not disable warning reporting to
 obtain a passing result; record any warning that still needs investigation.
 
-- [ ] Launch: Today appears with HabitFlow styling and both detail-navigation
-  buttons; there is no error screen, crash, or missing-font/icon placeholder.
+- [ ] Launch: Welcome appears with **Small Habits. Big Changes.**, step 1 of 3,
+  **Get Started**, and **Skip**. There is no header or tab bar, error screen,
+  crash, or missing-font/icon placeholder.
+- [ ] Steps: Get Started opens Plan Your Month (step 2, **Continue**); Continue
+  opens Track Your Growth (step 3, **Create My First Plan**). Back returns one
+  step at a time; Welcome has no Back button. Check the active dot at each step.
+- [ ] Finish: Create My First Plan opens the Create First Plan placeholder.
+  Its Back button returns to Today, without reopening onboarding. Repeat with
+  the iOS back gesture. No plan-save success message should appear.
+- [ ] Skip: on separate fresh launches, skip from each of the three steps.
+  Every Skip opens the same first-plan placeholder. **Explore HabitFlow** opens
+  Today with both detail-navigation buttons; Back cannot reopen onboarding.
+- [ ] Session behavior: background/resume keeps the current onboarding step or
+  completed destination. Terminating and relaunching starts Welcome again;
+  backend completion persistence is intentionally deferred.
 - [ ] Tabs: select Calendar, Statistics, Settings, and Today. Each displays its
   expected title/content, and the selected tab is visibly highlighted.
 - [ ] Monthly Plan: select **Open Monthly Plan** on Today; confirm the header
@@ -73,16 +86,19 @@ obtain a passing result; record any warning that still needs investigation.
   Habit Details, then to Today. Repeat using the iOS back gesture.
 - [ ] Layout: content stays below the status area and clear of the home
   indicator; detail screens have no bottom tab bar; text/icons are legible.
-- [ ] Large text: increase the simulator's accessibility text size. Revisit
-  Today and the detail screens, scroll as needed, and confirm all buttons and
-  Back controls remain reachable without overlapping content.
+- [ ] Large text: increase the simulator's accessibility text size. Revisit all
+  onboarding steps, the first-plan placeholder, Today, and the detail screens;
+  scroll as needed and confirm all buttons and Back controls remain reachable
+  without overlapping content. Onboarding footer actions should stack vertically
+  at larger text sizes so long labels remain readable.
 - [ ] Relaunch: terminate and reopen the app; it starts without a runtime
   error. This checks startup only, not data retention.
 - [ ] Restore: return the simulator's text size to its original setting.
 
-The Monthly Plan, Habit Details, Edit Habit, Calendar, Statistics, and Settings
-screens are placeholders. Their titles, route parameters, and navigation are
-the expected behavior; creating habits, check-ins, and analytics is future work.
+The Create First Plan, Monthly Plan, Habit Details, Edit Habit, Calendar,
+Statistics, and Settings screens are placeholders. Their titles, route
+parameters, and navigation are the expected behavior; creating habits,
+check-ins, and analytics is future work.
 Reusable component interaction tests run in Jest; they are not exposed by these
 placeholder screens and are not manual smoke steps yet.
 
@@ -102,6 +118,8 @@ Xcode version (xcodebuild -version):
 Simulator model / UDID / iOS version:
 Original and tested accessibility text sizes:
 npm run check: PASS / FAIL
+Onboarding steps, indicators, Back, Skip, and completion: PASS / FAIL / BLOCKED
+First-plan placeholder exit and session/relaunch behavior: PASS / FAIL / BLOCKED
 Launch and tabs: PASS / FAIL / BLOCKED
 Monthly Plan and return: PASS / FAIL / BLOCKED
 Habit Details, Edit Habit, back button and gesture: PASS / FAIL / BLOCKED
@@ -151,3 +169,36 @@ not count as successful navigation.
 The pod installation also synchronized `ios/Podfile.lock` with the already
 declared Reanimated 4.7.1 and Worklets 0.13.1 dependencies. No native dependency
 versions were upgraded.
+
+## HAB-14 verification — 2026-11-29
+
+Source: base commit `6625837` plus the uncommitted HAB-14 changes. Device and
+toolchain: iPhone 18 Pro, iOS 27.2, Xcode 27.2 (`27B52`), using the UDID above.
+Simulator checks completed at 15:23–15:30 Africa/Cairo time.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | PASS: strict lint, typecheck, 115 Jest tests, and 100% date/progress helper coverage. |
+| Date timezone runs | PASS: 66 tests each in UTC, Africa/Cairo, and America/Los_Angeles. |
+| iOS Debug simulator build | PASS, arm64. |
+| Three onboarding steps | PASS: content, accessible step values, forward actions, and Back transitions. |
+| Skip | PASS from every step, each opening the first-plan placeholder. |
+| Completion and placeholder exits | PASS: final action, Explore HabitFlow, native Back, and swipe-back lead to the expected screen without reopening onboarding. |
+| Background/resume | PASS: retains the current onboarding step or completed Today destination. |
+| Fresh relaunch | PASS: starts Welcome again, matching the agreed session-only behavior. |
+| Maximum accessibility text | PASS: descriptions reachable by scrolling; navigation actions remain reachable and stack vertically. |
+| Visual review | PASS: all three illustrations, normal layouts, large-text wrapping, safe areas, and footer labels inspected. |
+| Android hardware Back | PASS in unit tests; not exercised on a native Android device. |
+| Text-size restoration | PASS: restored the original `large` setting. |
+
+Native interaction checks used a temporary XCTest harness outside the repository,
+with screenshots inspected separately. Result bundles are
+`/private/tmp/habitflow-hab14-smoke-normal.xcresult` and
+`/private/tmp/habitflow-hab14-smoke-large-final.xcresult`. The previously noted
+development warning banner was dismissed through its close control before
+interaction checks; warning reporting remains enabled.
+
+HAB-14's original persistence criterion remains deferred by agreement. This UI
+stores no completion flag and creates no plan. Backend completion persistence
+and returning-user routing belong to the later API integration/HAB-16; actual
+monthly-plan creation belongs to HAB-18.
